@@ -162,7 +162,11 @@ async function main() {
       data: { nama: `Staff ${g.nama}`, email: `staff.${g.nama.toLowerCase()}@demo.agp`, password: sandi, role: "STAFF", warehouseId: gudang[g.nama].id },
     })
   }
-  console.log("  7 akun dibuat")
+  // Akun nonaktif, untuk menunjukkan login ditolak (skenario uji nomor 3).
+  await prisma.user.create({
+    data: { nama: "Staff Lama", email: "nonaktif@demo.agp", password: sandi, role: "STAFF", aktif: false, warehouseId: gudang.Kediri.id },
+  })
+  console.log("  8 akun dibuat (1 nonaktif)")
 
   // ── Harga standar SKU ───────────────────────────────────────────────
   for (const g of GUDANG) {
@@ -270,7 +274,10 @@ async function main() {
     const mutu = LAPAK[idx].mutu
     const namaGudang = LAPAK[idx].gudang
     const w = gudang[namaGudang]
-    const tanggal = hariLalu(bulat(1, 55))
+    // Satu nota per gudang diberi tanggal hari ini, supaya kartu "target
+    // harian" di dashboard tidak kosong saat demo.
+    const hariIni = n === 0 || n === 3 || n === 6
+    const tanggal = hariLalu(hariIni ? 0 : bulat(1, 55))
 
     // Item: 1 sampai 3 SKU, harga sedikit di bawah standar. Beberapa nota
     // sengaja melebihi standar supaya alur Approval Harga punya isi dan
@@ -434,6 +441,7 @@ async function main() {
   console.log("    staff.kediri@demo.agp   Staff Kediri")
   console.log("    staff.madiun@demo.agp   Staff Madiun")
   console.log("    staff.malang@demo.agp   Staff Malang")
+  console.log("    nonaktif@demo.agp       Akun nonaktif, login harus ditolak")
   console.log("")
   console.log("  Bukti transfer menunjuk berkas yang tidak ada di Object")
   console.log("  Storage. Itu disengaja: unggahan sungguhan tidak bisa dibuat")
