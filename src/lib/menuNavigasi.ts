@@ -105,7 +105,7 @@ export function menuUntuk(role: string): ButirNav[] {
           {
             nama: "Transfer Pembayaran",
             pendek: "Transfer",
-            href: "/dashboard/admin/transfer",
+            href: role === "ADMIN" ? "/dashboard/admin/transfer" : "/dashboard/staff/transfer",
             icon: CreditCard,
             // Admin punya satu slot sisa karena tidak mengajukan kasbon.
             utama: role === "ADMIN",
