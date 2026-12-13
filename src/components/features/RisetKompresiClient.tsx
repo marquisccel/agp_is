@@ -335,21 +335,6 @@ export default function RisetKompresiClient() {
           <FlaskConical className="h-4 w-4" />
           Jalankan sapuan dan unduh zip
         </button>
-
-        <label className="block space-y-1.5 border-t pt-4" style={{ borderColor: "var(--border)" }}>
-          <span className="field-label">Peta kualitas hasil kalibrasi (JSON)</span>
-          <textarea
-            value={petaTeks}
-            onChange={(e) => setPetaTeks(e.target.value)}
-            rows={5}
-            placeholder={'{"canvas":{"nota-01.jpg":78},"wasm":{"nota-01.jpg":64}}'}
-            className="field-input font-mono text-xs"
-          />
-          <span className="block text-[11px]" style={{ color: "var(--muted-faint)" }}>
-            Berkas yang namanya ada di peta ini memakai kualitas dari peta. Yang tidak ada
-            memakai angka pada kolom di atas.
-          </span>
-        </label>
       </section>
 
       <section className="section section-body space-y-5">
@@ -361,6 +346,21 @@ export default function RisetKompresiClient() {
             kualitas dari peta kalibrasi, lalu mengekspor hasilnya sebagai CSV.
           </p>
         </div>
+
+        <label className="block space-y-1.5">
+          <span className="field-label">Peta kualitas hasil kalibrasi (JSON)</span>
+          <textarea
+            value={petaTeks}
+            onChange={(e) => setPetaTeks(e.target.value)}
+            rows={5}
+            placeholder={'{"canvas":{"nota-01.jpg":78},"wasm":{"nota-01.jpg":64}}'}
+            className="field-input font-mono text-xs"
+          />
+          <span className="block text-[11px]" style={{ color: "var(--muted-faint)" }}>
+            Berkas yang namanya ada di peta ini memakai kualitas dari peta. Yang tidak ada
+            memakai angka pada kolom Kualitas Canvas dan Kualitas WebAssembly di bawah.
+          </span>
+        </label>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <label className="space-y-1.5">
