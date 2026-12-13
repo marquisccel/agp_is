@@ -70,8 +70,8 @@ export default function RisetKompresiClient() {
   const [kualitasWasm, setKualitasWasm] = useState(0.8)
   const [ulangan, setUlangan] = useState(5)
   const [kondisi, setKondisi] = useState("4G")
-  const [titik, setTitik] = useState("")
-  const [perangkat, setPerangkat] = useState("")
+  const [titik, setTitik] = useState("pasangan-0950-0960")
+  const [perangkat, setPerangkat] = useState("oppo-f9-cph1823")
   const [simpan, setSimpan] = useState(false)
   const [unduhHasil, setUnduhHasil] = useState(false)
   const [petaTeks, setPetaTeks] = useState("")
@@ -386,7 +386,7 @@ export default function RisetKompresiClient() {
               type="text"
               value={titik}
               onChange={(e) => setTitik(e.target.value)}
-              placeholder="t50"
+              placeholder="pasangan-0950-0960"
               className="field-input"
             />
           </label>
@@ -410,7 +410,7 @@ export default function RisetKompresiClient() {
               type="text"
               value={perangkat}
               onChange={(e) => setPerangkat(e.target.value)}
-              placeholder="android atau iphone"
+              placeholder="oppo-f9-cph1823"
               className="field-input"
             />
           </label>
@@ -424,9 +424,10 @@ export default function RisetKompresiClient() {
           Kedua nilai kualitas seharusnya berasal dari peta kalibrasi, bukan diisi dengan angka
           yang sama. Kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda,
           dan membandingkan keduanya pada angka kualitas yang sama membuat perbandingannya tidak
-          setara. Kolom Titik kerja diisi penanda peta yang sedang dipakai, misalnya t50, supaya
-          tiap sesi pengukuran dapat dibedakan di CSV. Atur pembatasan jaringan lewat DevTools
-          sebelum menekan Jalankan, lalu pilih kondisi yang sama pada kolom Label kondisi jaringan di atas.
+          setara. Kolom Titik kerja dan Perangkat uji sudah terisi nilai yang dipakai pada penelitian
+          ini, yaitu aturan pasangan SSIM 0,950 sampai 0,960 dan satu telepon genggam Android. Keduanya
+          hanya penanda di CSV, bukan pengaturan. Pembatasan jaringan diatur lewat DevTools sebelum
+          menekan Jalankan, lalu kondisi yang sama dipilih pada kolom Label kondisi jaringan di atas.
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
