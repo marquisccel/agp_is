@@ -69,7 +69,7 @@ export default function RisetKompresiClient() {
   const [kualitasCanvas, setKualitasCanvas] = useState(0.8)
   const [kualitasWasm, setKualitasWasm] = useState(0.8)
   const [ulangan, setUlangan] = useState(5)
-  const [kondisi, setKondisi] = useState("normal")
+  const [kondisi, setKondisi] = useState("4G")
   const [titik, setTitik] = useState("")
   const [perangkat, setPerangkat] = useState("")
   const [simpan, setSimpan] = useState(false)
@@ -269,7 +269,7 @@ export default function RisetKompresiClient() {
 
   return (
     <div className="space-y-6">
-      <section className="section section-body space-y-5">
+      <section className="section section-body space-y-4">
         <div>
           <span className="field-label">Berkas uji</span>
           <input
@@ -285,130 +285,6 @@ export default function RisetKompresiClient() {
               : "Pakai foto nota yang diambil dengan kamera telepon genggam, bukan gambar contoh."}
           </p>
         </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="space-y-1.5">
-            <span className="field-label">Kualitas Canvas</span>
-            <input
-              type="number" min={1} max={100} step={1}
-              value={Math.round(kualitasCanvas * 100)}
-              onChange={(e) => setKualitasCanvas(Number(e.target.value) / 100)}
-              className="field-input"
-            />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Kualitas WebAssembly</span>
-            <input
-              type="number" min={1} max={100} step={1}
-              value={Math.round(kualitasWasm * 100)}
-              onChange={(e) => setKualitasWasm(Number(e.target.value) / 100)}
-              className="field-input"
-            />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Jumlah ulangan</span>
-            <input
-              type="number" min={1} max={20}
-              value={ulangan}
-              onChange={(e) => setUlangan(Math.max(1, Number(e.target.value)))}
-              className="field-input"
-            />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Titik kerja</span>
-            <input
-              type="text"
-              value={titik}
-              onChange={(e) => setTitik(e.target.value)}
-              placeholder="t50"
-              className="field-input"
-            />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Label kondisi jaringan</span>
-            <input
-              type="text"
-              value={kondisi}
-              onChange={(e) => setKondisi(e.target.value)}
-              placeholder="normal atau 3g"
-              className="field-input"
-            />
-          </label>
-          {/* Waktu kompresi bergantung pada CPU perangkat, jadi hasil dari
-              dua perangkat tidak boleh tercampur dalam satu kolom tanpa
-              penanda. */}
-          <label className="space-y-1.5">
-            <span className="field-label">Perangkat uji</span>
-            <input
-              type="text"
-              value={perangkat}
-              onChange={(e) => setPerangkat(e.target.value)}
-              placeholder="android atau iphone"
-              className="field-input"
-            />
-          </label>
-        </div>
-
-        {/* Kedua nilai kualitas sengaja dipisah dan diisi tangan. Angkanya
-            berasal dari kalibrasi SSIM yang dikerjakan di luar peramban,
-            dan memang tidak sama antara kedua pendekatan justru supaya
-            SSIM keduanya setara. */}
-        <div className="notice tone-info text-xs leading-5">
-          Kedua nilai kualitas seharusnya berasal dari peta kalibrasi, bukan diisi dengan angka
-          yang sama. Kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda,
-          dan membandingkan keduanya pada angka kualitas yang sama membuat perbandingannya tidak
-          setara. Kolom Titik kerja diisi penanda peta yang sedang dipakai, misalnya t50, supaya
-          tiap sesi pengukuran dapat dibedakan di CSV. Atur pembatasan jaringan lewat DevTools
-          sebelum menekan Jalankan, lalu tuliskan kondisinya pada label di atas.
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
-            <input type="checkbox" checked={simpan} onChange={(e) => setSimpan(e.target.checked)} />
-            Simpan berkas di penyimpanan objek
-          </label>
-          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
-            <input type="checkbox" checked={unduhHasil} onChange={(e) => setUnduhHasil(e.target.checked)} />
-            Unduh hasil kompresi putaran pertama untuk perhitungan SSIM
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3 border-t pt-4" style={{ borderColor: "var(--border)" }}>
-          {berjalan ? (
-            <button
-              onClick={() => { berhenti.current = true }}
-              className="premium-button btn-netral tone-danger flex items-center gap-2 px-4 py-2.5 text-sm"
-            >
-              <Square className="h-4 w-4" />
-              Hentikan
-            </button>
-          ) : (
-            <button
-              onClick={jalankan}
-              className="premium-button btn-primer flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
-            >
-              <Play className="h-4 w-4" />
-              Jalankan {totalLangkah > 0 ? `${totalLangkah} pengukuran` : "pengukuran"}
-            </button>
-          )}
-
-          <button
-            onClick={unduhCsv}
-            disabled={baris.length === 0}
-            className="premium-button btn-netral flex items-center gap-2 px-4 py-2.5 text-sm disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" />
-            Unduh CSV ({baris.length} baris)
-          </button>
-
-          {berjalan && (
-            <span className="font-mono text-xs tabular-nums" style={{ color: "var(--muted)" }}>
-              {kemajuan.selesai} / {kemajuan.total}
-            </span>
-          )}
-        </div>
-
-        {galat && <div className="notice tone-warning text-sm font-semibold">{galat}</div>}
       </section>
 
       <section className="section section-body space-y-4">
@@ -464,6 +340,142 @@ export default function RisetKompresiClient() {
             memakai angka pada kolom di atas.
           </span>
         </label>
+      </section>
+
+      <section className="section section-body space-y-5">
+        <div>
+          <span className="section-eyebrow">Langkah kedua</span>
+          <h3 className="text-base font-bold" style={{ color: "var(--foreground)" }}>Pengukuran</h3>
+          <p className="mt-1 text-xs leading-5" style={{ color: "var(--muted)" }}>
+            Menjalankan ketiga perlakuan pada berkas uji di atas dengan kualitas dari peta kalibrasi,
+            lalu mengekspor hasilnya sebagai CSV.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="space-y-1.5">
+            <span className="field-label">Kualitas Canvas</span>
+            <input
+              type="number" min={1} max={100} step={1}
+              value={Math.round(kualitasCanvas * 100)}
+              onChange={(e) => setKualitasCanvas(Number(e.target.value) / 100)}
+              className="field-input"
+            />
+          </label>
+          <label className="space-y-1.5">
+            <span className="field-label">Kualitas WebAssembly</span>
+            <input
+              type="number" min={1} max={100} step={1}
+              value={Math.round(kualitasWasm * 100)}
+              onChange={(e) => setKualitasWasm(Number(e.target.value) / 100)}
+              className="field-input"
+            />
+          </label>
+          <label className="space-y-1.5">
+            <span className="field-label">Jumlah ulangan</span>
+            <input
+              type="number" min={1} max={20}
+              value={ulangan}
+              onChange={(e) => setUlangan(Math.max(1, Number(e.target.value)))}
+              className="field-input"
+            />
+          </label>
+          <label className="space-y-1.5">
+            <span className="field-label">Titik kerja</span>
+            <input
+              type="text"
+              value={titik}
+              onChange={(e) => setTitik(e.target.value)}
+              placeholder="t50"
+              className="field-input"
+            />
+          </label>
+          <label className="space-y-1.5">
+            <span className="field-label">Label kondisi jaringan</span>
+            <select
+              value={kondisi}
+              onChange={(e) => setKondisi(e.target.value)}
+              className="field-input"
+            >
+              <option value="4G">4G</option>
+              <option value="3G">3G</option>
+            </select>
+          </label>
+          {/* Waktu kompresi bergantung pada CPU perangkat, jadi hasil dari
+              dua perangkat tidak boleh tercampur dalam satu kolom tanpa
+              penanda. */}
+          <label className="space-y-1.5">
+            <span className="field-label">Perangkat uji</span>
+            <input
+              type="text"
+              value={perangkat}
+              onChange={(e) => setPerangkat(e.target.value)}
+              placeholder="android atau iphone"
+              className="field-input"
+            />
+          </label>
+        </div>
+
+        {/* Kedua nilai kualitas sengaja dipisah dan diisi tangan. Angkanya
+            berasal dari kalibrasi SSIM yang dikerjakan di luar peramban,
+            dan memang tidak sama antara kedua pendekatan justru supaya
+            SSIM keduanya setara. */}
+        <div className="notice tone-info text-xs leading-5">
+          Kedua nilai kualitas seharusnya berasal dari peta kalibrasi, bukan diisi dengan angka
+          yang sama. Kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda,
+          dan membandingkan keduanya pada angka kualitas yang sama membuat perbandingannya tidak
+          setara. Kolom Titik kerja diisi penanda peta yang sedang dipakai, misalnya t50, supaya
+          tiap sesi pengukuran dapat dibedakan di CSV. Atur pembatasan jaringan lewat DevTools
+          sebelum menekan Jalankan, lalu pilih kondisi yang sama pada kolom Label kondisi jaringan di atas.
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
+            <input type="checkbox" checked={simpan} onChange={(e) => setSimpan(e.target.checked)} />
+            Simpan berkas di penyimpanan objek
+          </label>
+          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
+            <input type="checkbox" checked={unduhHasil} onChange={(e) => setUnduhHasil(e.target.checked)} />
+            Unduh hasil kompresi putaran pertama untuk perhitungan SSIM
+          </label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-t pt-4" style={{ borderColor: "var(--border)" }}>
+          {berjalan ? (
+            <button
+              onClick={() => { berhenti.current = true }}
+              className="premium-button btn-netral tone-danger flex items-center gap-2 px-4 py-2.5 text-sm"
+            >
+              <Square className="h-4 w-4" />
+              Hentikan
+            </button>
+          ) : (
+            <button
+              onClick={jalankan}
+              className="premium-button btn-primer flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+            >
+              <Play className="h-4 w-4" />
+              Jalankan {totalLangkah > 0 ? `${totalLangkah} pengukuran` : "pengukuran"}
+            </button>
+          )}
+
+          <button
+            onClick={unduhCsv}
+            disabled={baris.length === 0}
+            className="premium-button btn-netral flex items-center gap-2 px-4 py-2.5 text-sm disabled:opacity-50"
+          >
+            <Download className="h-4 w-4" />
+            Unduh CSV ({baris.length} baris)
+          </button>
+
+          {berjalan && (
+            <span className="font-mono text-xs tabular-nums" style={{ color: "var(--muted)" }}>
+              {kemajuan.selesai} / {kemajuan.total}
+            </span>
+          )}
+        </div>
+
+        {galat && <div className="notice tone-warning text-sm font-semibold">{galat}</div>}
       </section>
 
       {baris.length > 0 && (
