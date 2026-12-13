@@ -77,9 +77,11 @@ export default function RisetKompresiClient() {
   const [simpan, setSimpan] = useState(false)
   const [unduhHasil, setUnduhHasil] = useState(false)
   const [petaTeks, setPetaTeks] = useState("")
-  const [sapuMin, setSapuMin] = useState(30)
+  const [sapuMin, setSapuMin] = useState(1)
   const [sapuMaks, setSapuMaks] = useState(95)
-  const [sapuLangkah, setSapuLangkah] = useState(5)
+  // Sapuan kalibrasi pada penelitian ini selalu memakai selisih satu tingkat kualitas, supaya
+  // pasangan kualitas dapat dicari sehalus mungkin. Nilainya tetap, jadi tidak ditampilkan.
+  const sapuLangkah = 1
 
   const [baris, setBaris] = useState<Baris[]>([])
   const [berjalan, setBerjalan] = useState(false)
@@ -209,7 +211,7 @@ export default function RisetKompresiClient() {
       setGalat("Pilih dulu berkas gambar yang akan dikalibrasi.")
       return
     }
-    if (sapuLangkah < 1 || sapuMin >= sapuMaks) {
+    if (sapuMin >= sapuMaks) {
       setGalat("Rentang sapuan kualitas tidak masuk akal.")
       return
     }
@@ -297,7 +299,7 @@ export default function RisetKompresiClient() {
           )}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1.5">
             <span className="field-label">Kualitas terendah</span>
             <input type="number" min={1} max={99} value={sapuMin}
@@ -307,11 +309,6 @@ export default function RisetKompresiClient() {
             <span className="field-label">Kualitas tertinggi</span>
             <input type="number" min={2} max={100} value={sapuMaks}
               onChange={(e) => setSapuMaks(Number(e.target.value))} className="field-input" />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Langkah</span>
-            <input type="number" min={1} max={20} value={sapuLangkah}
-              onChange={(e) => setSapuLangkah(Number(e.target.value))} className="field-input" />
           </label>
         </div>
 
