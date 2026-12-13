@@ -70,7 +70,9 @@ export default function RisetKompresiClient() {
   const [kualitasWasm, setKualitasWasm] = useState(0.8)
   const [ulangan, setUlangan] = useState(5)
   const [kondisi, setKondisi] = useState("4G")
-  const [titik, setTitik] = useState("pasangan-0950-0960")
+  // Penanda aturan pemilihan kualitas yang dipakai pada penelitian ini. Isinya tetap,
+  // jadi tidak ditampilkan sebagai kolom isian dan hanya dicatat pada kolom titik di CSV.
+  const titik = "pasangan-0950-0960"
   const [perangkat, setPerangkat] = useState("oppo-f9-cph1823")
   const [simpan, setSimpan] = useState(false)
   const [unduhHasil, setUnduhHasil] = useState(false)
@@ -271,6 +273,17 @@ export default function RisetKompresiClient() {
     <div className="space-y-6">
       <section className="section section-body space-y-4">
         <div>
+          <span className="section-eyebrow">Langkah pertama</span>
+          <h3 className="text-base font-bold" style={{ color: "var(--foreground)" }}>Kalibrasi SSIM</h3>
+          <p className="mt-1 text-xs leading-5" style={{ color: "var(--muted)" }}>
+            Menyapu tingkat kualitas pada kedua pendekatan, lalu mengunduh seluruh hasilnya
+            beserta citra asli sebagai satu berkas zip. Ekstrak zip tersebut, jalankan
+            scripts/kalibrasi-ssim.py terhadap foldernya, lalu tempelkan peta kualitas yang
+            dihasilkannya ke kolom di bawah.
+          </p>
+        </div>
+
+        <div>
           <span className="field-label">Berkas uji</span>
           <input
             type="file"
@@ -283,19 +296,6 @@ export default function RisetKompresiClient() {
             {berkas.length > 0
               ? `${berkas.length} berkas terpilih, total ${fmtKb(berkas.reduce((s, f) => s + f.size, 0))}`
               : "Pakai foto nota yang diambil dengan kamera telepon genggam, bukan gambar contoh."}
-          </p>
-        </div>
-      </section>
-
-      <section className="section section-body space-y-4">
-        <div>
-          <span className="section-eyebrow">Langkah pertama</span>
-          <h3 className="text-base font-bold" style={{ color: "var(--foreground)" }}>Kalibrasi SSIM</h3>
-          <p className="mt-1 text-xs leading-5" style={{ color: "var(--muted)" }}>
-            Menyapu tingkat kualitas pada kedua pendekatan, lalu mengunduh seluruh hasilnya
-            beserta citra asli sebagai satu berkas zip. Ekstrak zip tersebut, jalankan
-            scripts/kalibrasi-ssim.py terhadap foldernya, lalu tempelkan peta kualitas yang
-            dihasilkannya ke kolom di bawah.
           </p>
         </div>
 
@@ -347,8 +347,8 @@ export default function RisetKompresiClient() {
           <span className="section-eyebrow">Langkah kedua</span>
           <h3 className="text-base font-bold" style={{ color: "var(--foreground)" }}>Pengukuran</h3>
           <p className="mt-1 text-xs leading-5" style={{ color: "var(--muted)" }}>
-            Menjalankan ketiga perlakuan pada berkas uji di atas dengan kualitas dari peta kalibrasi,
-            lalu mengekspor hasilnya sebagai CSV.
+            Menjalankan ketiga perlakuan pada berkas uji yang dipilih pada Langkah pertama, dengan
+            kualitas dari peta kalibrasi, lalu mengekspor hasilnya sebagai CSV.
           </p>
         </div>
 
@@ -377,16 +377,6 @@ export default function RisetKompresiClient() {
               type="number" min={1} max={20}
               value={ulangan}
               onChange={(e) => setUlangan(Math.max(1, Number(e.target.value)))}
-              className="field-input"
-            />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Titik kerja</span>
-            <input
-              type="text"
-              value={titik}
-              onChange={(e) => setTitik(e.target.value)}
-              placeholder="pasangan-0950-0960"
               className="field-input"
             />
           </label>
@@ -424,10 +414,10 @@ export default function RisetKompresiClient() {
           Kedua nilai kualitas seharusnya berasal dari peta kalibrasi, bukan diisi dengan angka
           yang sama. Kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda,
           dan membandingkan keduanya pada angka kualitas yang sama membuat perbandingannya tidak
-          setara. Kolom Titik kerja dan Perangkat uji sudah terisi nilai yang dipakai pada penelitian
-          ini, yaitu aturan pasangan SSIM 0,950 sampai 0,960 dan satu telepon genggam Android. Keduanya
-          hanya penanda di CSV, bukan pengaturan. Pembatasan jaringan diatur lewat DevTools sebelum
-          menekan Jalankan, lalu kondisi yang sama dipilih pada kolom Label kondisi jaringan di atas.
+          setara. Kolom Perangkat uji sudah terisi telepon genggam Android yang dipakai pada penelitian
+          ini, dan bersama label kondisi jaringan hanya menjadi penanda di CSV, bukan pengaturan.
+          Pembatasan jaringan diatur lewat DevTools sebelum menekan Jalankan, lalu kondisi yang sama
+          dipilih pada kolom Label kondisi jaringan di atas.
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
