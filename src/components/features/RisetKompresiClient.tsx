@@ -276,10 +276,8 @@ export default function RisetKompresiClient() {
           <span className="section-eyebrow">Langkah pertama</span>
           <h3 className="text-base font-bold" style={{ color: "var(--foreground)" }}>Kalibrasi SSIM</h3>
           <p className="mt-1 text-xs leading-5" style={{ color: "var(--muted)" }}>
-            Menyapu tingkat kualitas pada kedua pendekatan, lalu mengunduh seluruh hasilnya
-            beserta citra asli sebagai satu berkas zip. Ekstrak zip tersebut, jalankan
-            scripts/kalibrasi-ssim.py terhadap foldernya, lalu tempelkan peta kualitas yang
-            dihasilkannya ke kolom di bawah.
+            Setelah sapuan dijalankan, ekstrak zip tersebut, jalankan scripts/kalibrasi-ssim.py
+            terhadap foldernya, lalu tempelkan peta kualitas yang dihasilkannya ke kolom di bawah.
           </p>
         </div>
 
@@ -290,13 +288,13 @@ export default function RisetKompresiClient() {
             accept="image/*"
             multiple
             onChange={(e) => setBerkas(Array.from(e.target.files || []))}
-            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-[color:var(--brand)] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
+            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-[var(--radius-md)] file:border-0 file:bg-[color:var(--brand)] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
           />
-          <p className="mt-1.5 text-[11px]" style={{ color: "var(--muted-faint)" }}>
-            {berkas.length > 0
-              ? `${berkas.length} berkas terpilih, total ${fmtKb(berkas.reduce((s, f) => s + f.size, 0))}`
-              : "Pakai foto nota yang diambil dengan kamera telepon genggam, bukan gambar contoh."}
-          </p>
+          {berkas.length > 0 && (
+            <p className="mt-1.5 text-[11px]" style={{ color: "var(--muted-faint)" }}>
+              {`${berkas.length} berkas terpilih, total ${fmtKb(berkas.reduce((s, f) => s + f.size, 0))}`}
+            </p>
+          )}
         </div>
 
         <div className="grid gap-4 sm:grid-cols-3">
