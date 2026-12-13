@@ -86,7 +86,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 from skimage.metrics import structural_similarity
 
 PENDEKATAN = ["canvas", "wasm"]
@@ -94,14 +94,22 @@ POLA = re.compile(r"^q(\d+)__(.+)\.jpg$", re.IGNORECASE)
 
 
 def muat_abu(path: Path) -> np.ndarray:
-    """Membaca citra sebagai matriks luminansi 8 bit."""
+    """
+    Membaca citra sebagai matriks luminansi 8 bit.
+
+    Tag orientasi EXIF diterapkan, sama seperti peramban saat membaca berkas
+    untuk dikompres. Foto potret dari kamera telepon genggam biasanya
+    tersimpan lanskap dengan tag orientasi, sedangkan hasil kompresinya sudah
+    berdimensi potret. Tanpa langkah ini, pasangan asli dan hasil berbeda
+    dimensi dan SSIM tidak dapat dihitung.
+    """
     with Image.open(path) as im:
-        return np.asarray(im.convert("L"), dtype=np.uint8)
+        return np.asarray(ImageOps.exif_transpose(im).convert("L"), dtype=np.uint8)
 
 
 def muat_warna(path: Path) -> np.ndarray:
     with Image.open(path) as im:
-        return np.asarray(im.convert("RGB"), dtype=np.uint8)
+        return np.asarray(ImageOps.exif_transpose(im).convert("RGB"), dtype=np.uint8)
 
 
 def hitung_ssim(acuan: np.ndarray, uji: np.ndarray, kanal_warna: bool = False) -> float:
