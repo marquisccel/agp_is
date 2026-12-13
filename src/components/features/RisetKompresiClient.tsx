@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { Download, FlaskConical, Play, Square } from "lucide-react"
+import { Download, FileImage, FlaskConical, Play, Square } from "lucide-react"
 import {
   jalankanPerlakuan,
   siapkanWasm,
@@ -88,6 +88,7 @@ export default function RisetKompresiClient() {
   const [kemajuan, setKemajuan] = useState({ selesai: 0, total: 0 })
   const [galat, setGalat] = useState("")
   const berhenti = useRef(false)
+  const inputBerkas = useRef<HTMLInputElement>(null)
 
   const totalLangkah = berkas.length * PERLAKUAN.length * ulangan
 
@@ -285,18 +286,32 @@ export default function RisetKompresiClient() {
 
         <div>
           <span className="field-label">Berkas uji</span>
+          {/* Input aslinya disembunyikan secara visual, bukan dihapus, supaya skrip otomatis
+              tetap dapat mengisinya. Tombol di bawah yang dilihat dan ditekan pengguna. */}
           <input
+            ref={inputBerkas}
             type="file"
             accept="image/*"
             multiple
+            tabIndex={-1}
             onChange={(e) => setBerkas(Array.from(e.target.files || []))}
-            className="block w-full text-sm text-slate-600 file:mr-3 file:rounded-[var(--radius-md)] file:border-0 file:bg-[color:var(--brand)] file:px-4 file:py-2 file:text-xs file:font-bold file:text-white"
+            className="sr-only"
           />
-          {berkas.length > 0 && (
-            <p className="mt-1.5 text-[11px]" style={{ color: "var(--muted-faint)" }}>
-              {`${berkas.length} berkas terpilih, total ${fmtKb(berkas.reduce((s, f) => s + f.size, 0))}`}
-            </p>
-          )}
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => inputBerkas.current?.click()}
+              className="premium-button btn-primer flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-bold"
+            >
+              <FileImage className="h-4 w-4" />
+              Pilih berkas
+            </button>
+            {berkas.length > 0 && (
+              <span className="text-xs" style={{ color: "var(--muted-faint)" }}>
+                {`${berkas.length} berkas terpilih, total ${fmtKb(berkas.reduce((s, f) => s + f.size, 0))}`}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
