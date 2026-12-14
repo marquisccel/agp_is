@@ -59,12 +59,6 @@ sekitar tiga kali lipat.
 
 Perhitungan dibagi ke beberapa proses (--pekerja, bawaan 6), satu berkas per tugas. Tiap
 proses memuat citra beresolusi penuh, jadi turunkan --pekerja bila memori terbatas.
-
-── Mode lama (rancangan awal, tidak dipakai penelitian) ─────────────────
-
---titik menyamakan WebAssembly dengan SSIM yang dihasilkan Canvas pada satu kualitas
-tetap, dan --target mencari kualitas terendah yang mencapai satu ambang. Keduanya
-dipertahankan hanya agar kode lama tetap dapat dijalankan.
 """
 
 import argparse
@@ -125,93 +119,6 @@ def hitung_ssim(acuan: np.ndarray, uji: np.ndarray, kanal_warna: bool = False) -
             **({"channel_axis": -1} if kanal_warna else {}),
         )
     )
-
-
-def kualitas_untuk_target(titik: list[tuple[int, float]], target: float) -> int | None:
-    """
-    Kualitas terendah yang SSIM-nya mencapai target.
-
-    Titik sapuan berjarak beberapa angka, jadi nilai tepatnya berada di
-    antara dua titik. Nilai itu ditaksir dengan interpolasi lurus lalu
-    dibulatkan ke atas, karena membulatkan ke bawah berarti menerima citra
-    yang SSIM-nya di bawah ambang.
-    """
-    urut = sorted(titik)
-    for (q0, s0), (q1, s1) in zip(urut, urut[1:]):
-        if s0 < target <= s1:
-            if s1 == s0:
-                return q1
-            bagian = (target - s0) / (s1 - s0)
-            return int(np.ceil(q0 + bagian * (q1 - q0)))
-    if urut and urut[0][1] >= target:
-        return urut[0][0]
-    return None
-
-
-def ssim_pada_kualitas(titik: list[tuple[int, float]], q: int) -> float | None:
-    """SSIM pada satu tingkat kualitas, ditaksir kalau tidak persis ada."""
-    urut = sorted(titik)
-    for qq, ss in urut:
-        if qq == q:
-            return ss
-    for (q0, s0), (q1, s1) in zip(urut, urut[1:]):
-        if q0 < q < q1:
-            return s0 + (q - q0) / (q1 - q0) * (s1 - s0)
-    return None
-
-
-def cocokkan_per_citra(arg, acuan, kurva) -> int:
-    """
-    Menyetarakan kedua pendekatan per citra pada titik kerja tertentu.
-
-    Canvas dijalankan pada kualitas tetap, SSIM yang dihasilkannya dibaca
-    untuk citra itu, lalu dicari kualitas WebAssembly yang menghasilkan SSIM
-    yang sama. Ambangnya dengan demikian tidak ditetapkan siapa pun,
-    melainkan diturunkan dari pendekatan pembandingnya sendiri.
-    """
-    titik_kerja = [int(x) for x in str(arg.titik).split(",") if x.strip()]
-
-    for tk in titik_kerja:
-        peta: dict[str, dict[str, int]] = {p: {} for p in PENDEKATAN}
-        gagal: list[str] = []
-
-        print(f"\n{'='*66}")
-        print(f"Titik kerja Canvas kualitas {tk}")
-        print(f"{'='*66}")
-        print(f"{'berkas':<22} {'SSIM Canvas':>12} {'q wasm':>8} {'SSIM wasm':>11}")
-        print("-" * 66)
-
-        for nama in sorted(acuan):
-            s_canvas = ssim_pada_kualitas(kurva["canvas"].get(nama, []), tk)
-            if s_canvas is None:
-                gagal.append(f"{nama}: kualitas {tk} di luar rentang sapuan Canvas")
-                continue
-
-            q_wasm = kualitas_untuk_target(kurva["wasm"].get(nama, []), s_canvas)
-            if q_wasm is None:
-                gagal.append(
-                    f"{nama}: WebAssembly tidak mencapai SSIM {s_canvas:.4f} "
-                    "pada rentang sapuan"
-                )
-                print(f"{nama:<22} {s_canvas:>12.4f} {'tidak':>8} {'-':>11}")
-                continue
-
-            s_wasm = ssim_pada_kualitas(kurva["wasm"][nama], q_wasm) or 0.0
-            peta["canvas"][NAMA_BERKAS.get(nama, f"{nama}.jpg")] = tk
-            peta["wasm"][NAMA_BERKAS.get(nama, f"{nama}.jpg")] = q_wasm
-            print(f"{nama:<22} {s_canvas:>12.4f} {q_wasm:>8} {s_wasm:>11.4f}")
-
-        keluar = arg.peta.with_name(f"{arg.peta.stem}-t{tk}{arg.peta.suffix}")
-        keluar.write_text(json.dumps(peta, indent=2), encoding="utf-8")
-        print(f"\nPeta ditulis ke {keluar}")
-
-        for g in gagal:
-            print(f"  perhatian: {g}", file=sys.stderr)
-
-    print("\nJalankan pengukuran sekali untuk tiap peta, dan tuliskan titik")
-    print("kerjanya pada kolom Titik kerja di halaman riset supaya terekam")
-    print("di CSV hasil pengukuran.")
-    return 0
 
 
 _CACHE_ACUAN: dict[str, np.ndarray] = {}
@@ -288,40 +195,6 @@ def mode_pasangan(arg, acuan, ukuran, kurva_ssim) -> int:
     return 0
 
 
-def mode_target(arg, acuan, kurva) -> int:
-    """Mode lama: kualitas terendah yang mencapai satu ambang, per pendekatan."""
-    peta: dict[str, dict[str, int]] = {p: {} for p in PENDEKATAN}
-    gagal: list[str] = []
-
-    print(f"Kualitas yang dibutuhkan untuk mencapai SSIM {arg.target}:\n")
-    print(f"{'berkas':<28} {'canvas':>8} {'wasm':>8}")
-    print("-" * 46)
-
-    for nama in sorted(acuan):
-        kolom = []
-        for pdk in PENDEKATAN:
-            q = kualitas_untuk_target(kurva[pdk].get(nama, []), arg.target)
-            if q is None:
-                kolom.append("  tidak")
-                gagal.append(f"{nama} pada {pdk}")
-            else:
-                peta[pdk][NAMA_BERKAS.get(nama, f"{nama}.jpg")] = q
-                kolom.append(f"{q:>8}")
-        print(f"{nama:<28} {kolom[0]} {kolom[1]}")
-
-    arg.peta.write_text(json.dumps(peta, indent=2), encoding="utf-8")
-    print(f"\nPeta kualitas ditulis ke {arg.peta}.")
-    print("Tempelkan isinya ke kolom Peta kualitas pada halaman /dashboard/riset.")
-
-    if gagal:
-        print("\nAmbang tidak tercapai pada rentang sapuan untuk:", file=sys.stderr)
-        for g in gagal:
-            print(f"  {g}", file=sys.stderr)
-        print("Perluas rentang kualitasnya, lalu jalankan sapuan ulang.", file=sys.stderr)
-
-    return 0
-
-
 def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("folder", type=Path, help="folder hasil ekstrak zip kalibrasi")
@@ -331,15 +204,11 @@ def main() -> int:
                    help="jumlah proses paralel (bawaan 6; kurangi bila memori tidak cukup)")
     p.add_argument("--rgb", action="store_true",
                    help="hitung juga SSIM tiga kanal warna (kolom ssimRgb); menambah waktu hitung")
-    p.add_argument("--titik", type=str, default=None, help="mode lama: titik kerja Canvas, misalnya 30,50,70")
-    p.add_argument("--target", type=float, default=None, help="mode lama: ambang SSIM tunggal")
-    p.add_argument("--metrik", choices=["luma", "rgb"], default="luma",
-                   help="metrik untuk mode lama; rgb otomatis menyalakan --rgb")
     p.add_argument("--csv", type=Path, default=Path("kalibrasi-ssim.csv"), help="kurva SSIM seluruh keluaran")
     p.add_argument("--peta", type=Path, default=Path("peta-kualitas.json"))
     p.add_argument("--pilihan", type=Path, default=Path("pilihan-pasangan.csv"), help="tabel pasangan terpilih")
     arg = p.parse_args()
-    dengan_rgb = arg.rgb or arg.metrik == "rgb"
+    dengan_rgb = arg.rgb
 
     folder_asli = arg.folder / "asli"
     if not folder_asli.is_dir():
@@ -393,14 +262,11 @@ def main() -> int:
         return 1
 
     baris = []
-    kurva: dict[str, dict[str, list[tuple[int, float]]]] = {p: {} for p in PENDEKATAN}
     kurva_ssim: dict[tuple[str, str], dict[int, float]] = {}
     ukuran: dict[tuple[str, str, int], int] = {}
     for (batang, pendekatan, q, uk), (luma, rgb) in zip(label, nilai):
         luma = round(luma, 6)
         baris.append((batang, pendekatan, q, luma, rgb, uk))
-        dipakai = rgb if arg.metrik == "rgb" else luma
-        kurva[pendekatan].setdefault(batang, []).append((q, dipakai))
         kurva_ssim.setdefault((batang, pendekatan), {})[q] = luma
         ukuran[(batang, pendekatan, q)] = uk
 
@@ -410,10 +276,6 @@ def main() -> int:
             f.write(f"{b},{pdk},{q},{sl:.5f},{'' if sr != sr else f'{sr:.5f}'},{uk}\n")
     print(f"Kurva lengkap ditulis ke {arg.csv} ({len(baris)} baris).\n")
 
-    if arg.titik:
-        return cocokkan_per_citra(arg, acuan, kurva)
-    if arg.target is not None:
-        return mode_target(arg, acuan, kurva)
     return mode_pasangan(arg, acuan, ukuran, kurva_ssim)
 
 
