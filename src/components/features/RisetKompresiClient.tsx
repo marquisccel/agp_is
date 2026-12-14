@@ -66,8 +66,6 @@ function fmtKb(byte: number) {
 
 export default function RisetKompresiClient() {
   const [berkas, setBerkas] = useState<File[]>([])
-  const [kualitasCanvas, setKualitasCanvas] = useState(0.8)
-  const [kualitasWasm, setKualitasWasm] = useState(0.8)
   const [ulangan, setUlangan] = useState(5)
   const [kondisi, setKondisi] = useState("4G")
   // Penanda aturan pemilihan kualitas yang dipakai pada penelitian ini. Isinya tetap,
@@ -112,14 +110,48 @@ export default function RisetKompresiClient() {
 
   const kualitasUntuk = (p: Perlakuan, namaBerkas: string) => {
     if (p === "tanpa") return 1
-    const dariPeta = bacaPeta()?.[p]?.[namaBerkas]
-    if (typeof dariPeta === "number" && dariPeta > 0) return dariPeta / 100
-    return p === "canvas" ? kualitasCanvas : kualitasWasm
+    // Kelengkapan peta sudah diperiksa sebelum pengukuran dimulai.
+    return (bacaPeta()[p][namaBerkas] ?? 0) / 100
+  }
+
+  /**
+   * Pengukuran memakai kualitas hasil kalibrasi per gambar, tanpa angka
+   * kualitas cadangan, supaya tidak ada pengukuran yang diam-diam
+   * memakai kualitas yang tidak dikalibrasi. Mengembalikan pesan galat,
+   * atau string kosong bila peta lengkap.
+   */
+  const periksaPeta = (): string => {
+    if (!petaTeks.trim()) {
+      return "Peta kualitas masih kosong. Jalankan kalibrasi pada Langkah pertama, lalu tempelkan petanya."
+    }
+    let peta: Record<string, Record<string, number>>
+    try {
+      peta = JSON.parse(petaTeks)
+    } catch {
+      return "Peta kualitas bukan JSON yang valid."
+    }
+    const kurang = berkas
+      .filter((f) =>
+        (["canvas", "wasm"] as const).some((p) => {
+          const q = peta?.[p]?.[f.name]
+          return typeof q !== "number" || !(q > 0)
+        }),
+      )
+      .map((f) => f.name)
+    if (kurang.length === 0) return ""
+    const contoh = kurang.slice(0, 3).join(", ")
+    const sisa = kurang.length > 3 ? ` dan ${kurang.length - 3} berkas lain` : ""
+    return `Berkas ini belum ada di peta kualitas: ${contoh}${sisa}.`
   }
 
   const jalankan = async () => {
     if (berkas.length === 0) {
       setGalat("Pilih dulu berkas gambar yang akan diuji.")
+      return
+    }
+    const galatPeta = periksaPeta()
+    if (galatPeta) {
+      setGalat(galatPeta)
       return
     }
     setGalat("")
@@ -357,30 +389,12 @@ export default function RisetKompresiClient() {
             className="field-input font-mono text-xs"
           />
           <span className="block text-[11px]" style={{ color: "var(--muted-faint)" }}>
-            Berkas yang namanya ada di peta ini memakai kualitas dari peta. Yang tidak ada
-            memakai angka pada kolom Kualitas Canvas dan Kualitas WebAssembly di bawah.
+            Setiap berkas uji harus ada di peta ini. Canvas dan WebAssembly memakai kualitas
+            masing-masing dari peta.
           </span>
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <label className="space-y-1.5">
-            <span className="field-label">Kualitas Canvas</span>
-            <input
-              type="number" min={1} max={100} step={1}
-              value={Math.round(kualitasCanvas * 100)}
-              onChange={(e) => setKualitasCanvas(Number(e.target.value) / 100)}
-              className="field-input"
-            />
-          </label>
-          <label className="space-y-1.5">
-            <span className="field-label">Kualitas WebAssembly</span>
-            <input
-              type="number" min={1} max={100} step={1}
-              value={Math.round(kualitasWasm * 100)}
-              onChange={(e) => setKualitasWasm(Number(e.target.value) / 100)}
-              className="field-input"
-            />
-          </label>
           <label className="space-y-1.5">
             <span className="field-label">Jumlah ulangan</span>
             <input
@@ -416,16 +430,14 @@ export default function RisetKompresiClient() {
           </label>
         </div>
 
-        {/* Kedua nilai kualitas sengaja dipisah dan diisi tangan. Angkanya
-            berasal dari kalibrasi SSIM yang dikerjakan di luar peramban,
-            dan memang tidak sama antara kedua pendekatan justru supaya
-            SSIM keduanya setara. */}
+        {/* Kualitas tidak diisi tangan. Canvas dan MozJPEG pada angka kualitas yang
+            sama menghasilkan SSIM berbeda, sehingga kualitas keduanya diambil
+            dari peta hasil kalibrasi SSIM per gambar. */}
         <div className="notice tone-info text-xs leading-5">
-          Kedua nilai kualitas seharusnya berasal dari peta kalibrasi, bukan diisi dengan angka
-          yang sama. Kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda,
-          dan membandingkan keduanya pada angka kualitas yang sama membuat perbandingannya tidak
-          setara. Kolom Perangkat uji sudah terisi telepon genggam Android yang dipakai pada penelitian
-          ini, dan bersama label kondisi jaringan hanya menjadi penanda di CSV, bukan pengaturan.
+          Kualitas Canvas dan WebAssembly diambil dari peta kalibrasi untuk setiap gambar, karena
+          kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda. Kolom
+          Perangkat uji sudah terisi telepon genggam Android yang dipakai pada penelitian ini, dan
+          bersama label kondisi jaringan hanya menjadi penanda di CSV, bukan pengaturan.
           Pembatasan jaringan diatur lewat DevTools sebelum menekan Jalankan, lalu kondisi yang sama
           dipilih pada kolom Label kondisi jaringan di atas.
         </div>
