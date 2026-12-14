@@ -72,8 +72,6 @@ export default function RisetKompresiClient() {
   // jadi tidak ditampilkan sebagai kolom isian dan hanya dicatat pada kolom titik di CSV.
   const titik = "pasangan-0950-0960"
   const [perangkat, setPerangkat] = useState("oppo-f9-cph1823")
-  const [simpan, setSimpan] = useState(false)
-  const [unduhHasil, setUnduhHasil] = useState(false)
   const [petaTeks, setPetaTeks] = useState("")
   const [sapuMin, setSapuMin] = useState(1)
   const [sapuMaks, setSapuMaks] = useState(95)
@@ -175,19 +173,8 @@ export default function RisetKompresiClient() {
             const kualitas = kualitasUntuk(perlakuan, f.name)
             const kompresi = await jalankanPerlakuan(perlakuan, f, kualitas)
             const namaKirim = `${perlakuan}-q${Math.round(kualitas * 100)}-p${putaran}-${f.name}`
-            const unggah = await unggahTerukur(kompresi.blob, namaKirim, simpan)
-
-            if (unduhHasil && perlakuan !== "tanpa" && putaran === 1) {
-              // Hanya putaran pertama yang diunduh. Berkas hasil dibutuhkan
-              // untuk menghitung SSIM di luar peramban, dan hasil putaran
-              // berikutnya identik karena masukan dan parameternya sama.
-              const url = URL.createObjectURL(kompresi.blob)
-              const a = document.createElement("a")
-              a.href = url
-              a.download = namaKirim.replace(/\.[^.]+$/, "") + ".jpg"
-              a.click()
-              URL.revokeObjectURL(url)
-            }
+            // Berkas tidak disimpan di peladen: yang diukur hanya waktunya.
+            const unggah = await unggahTerukur(kompresi.blob, namaKirim, false)
 
             const msKompresi = kompresi.msDekode + kompresi.msEncode
             hasil.push({
@@ -427,29 +414,6 @@ export default function RisetKompresiClient() {
               placeholder="oppo-f9-cph1823"
               className="field-input"
             />
-          </label>
-        </div>
-
-        {/* Kualitas tidak diisi tangan. Canvas dan MozJPEG pada angka kualitas yang
-            sama menghasilkan SSIM berbeda, sehingga kualitas keduanya diambil
-            dari peta hasil kalibrasi SSIM per gambar. */}
-        <div className="notice tone-info text-xs leading-5">
-          Kualitas Canvas dan WebAssembly diambil dari peta kalibrasi untuk setiap gambar, karena
-          kualitas 80 pada Canvas dan 80 pada MozJPEG menghasilkan SSIM yang berbeda. Kolom
-          Perangkat uji sudah terisi telepon genggam Android yang dipakai pada penelitian ini, dan
-          bersama label kondisi jaringan hanya menjadi penanda di CSV, bukan pengaturan.
-          Pembatasan jaringan diatur lewat DevTools sebelum menekan Jalankan, lalu kondisi yang sama
-          dipilih pada kolom Label kondisi jaringan di atas.
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
-            <input type="checkbox" checked={simpan} onChange={(e) => setSimpan(e.target.checked)} />
-            Simpan berkas di penyimpanan objek
-          </label>
-          <label className="flex items-center gap-2 text-sm" style={{ color: "var(--muted)" }}>
-            <input type="checkbox" checked={unduhHasil} onChange={(e) => setUnduhHasil(e.target.checked)} />
-            Unduh hasil kompresi putaran pertama untuk perhitungan SSIM
           </label>
         </div>
 
