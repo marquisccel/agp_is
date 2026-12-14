@@ -12,7 +12,9 @@ import PelabelTabel from "@/components/layout/PelabelTabel"
 import BottomNav from "@/components/layout/BottomNav"
 import { butirAktif, menuUntuk, type ButirNav } from "@/lib/menuNavigasi"
 
-function getPanelLabel(role: string) {
+function getPanelLabel(role: string, pathname: string) {
+  // Halaman riset adalah perangkat penelitian, bukan bagian operasional gudang.
+  if (pathname === "/dashboard/riset" || pathname.startsWith("/dashboard/riset/")) return "RISET"
   if (isOperationalRole(role)) return "OPERASIONAL GUDANG"
   return role
 }
@@ -179,7 +181,7 @@ export default function DashboardLayout({
                 {currentPageName}
               </h2>
               <p className="text-xs font-medium text-slate-500 truncate hidden sm:block">
-                {getPanelLabel(role)}
+                {getPanelLabel(role, pathname)}
               </p>
             </div>
           </div>
